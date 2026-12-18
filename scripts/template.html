@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dostupnost bydlení: Česko v evropském srovnání</title>
+<meta name="claude:search" content="Interaktivní datový dashboard o dostupnosti bydlení v Česku ve srovnání se zeměmi EU, postavený na datech Eurostatu a ČSÚ. Obsahuje choropletní mapu Evropy s výběrem ukazatelů, žebříčky, liniové grafy cen, nájmů a mezd, mapu krajů ČR, kalkulačku let mzdy na byt a seřaditelnou tabulku. Vypadá jako datová novinářská stránka s modrou paletou.">
+<style>
+:root{
+  --bg:#f4f5f7; --surface:#ffffff; --ink:#191919; --ink2:#5c5f66; --ink3:#8a8d94;
+  --line:#e3e5e9; --grid:#eceef1; --accent:#257de0;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac; --eu:#3d3d3d; --other:#c9ccd2;
+  --hero:#0e2a47;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5}
+a{color:var(--accent)}
+.hero{background:linear-gradient(135deg,#0e2a47 0%,#17406b 60%,#1f5590 100%);color:#fff;padding:44px 24px 84px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.hero h1{font-size:clamp(26px,3.6vw,40px);line-height:1.15;margin:6px 0 10px;font-weight:750;letter-spacing:-.01em}
+.hero p.lead{max-width:820px;font-size:17px;color:#d6e3f2;margin:0}
+.eyebrow{text-transform:uppercase;letter-spacing:.12em;font-size:12px;color:#9cc3ee;font-weight:650}
+.meta{margin-top:14px;font-size:13px;color:#a9c1db}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:-56px}
+.kpi{background:var(--surface);border-radius:14px;padding:16px 18px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 6px 20px rgba(14,42,71,.08)}
+.kpi .lab{font-size:13px;color:var(--ink2);min-height:38px}
+.kpi .val{font-size:32px;font-weight:750;letter-spacing:-.02em;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.kpi .val small{font-size:16px;font-weight:600;color:var(--ink2)}
+.kpi .cmp{font-size:12.5px;color:var(--ink2)}
+.kpi .cmp b{color:var(--ink)}
+nav.toc{position:sticky;top:0;z-index:20;background:rgba(244,245,247,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);margin-top:22px}
+nav.toc .wrap{display:flex;gap:4px;overflow-x:auto;padding-top:8px;padding-bottom:8px}
+nav.toc a{white-space:nowrap;text-decoration:none;color:var(--ink2);font-size:14px;padding:6px 12px;border-radius:999px;font-weight:550}
+nav.toc a:hover,nav.toc a.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+section{padding:34px 0 10px;scroll-margin-top:56px}
+section>.wrap>h2{font-size:24px;margin:0 0 4px;letter-spacing:-.01em}
+.sub{color:var(--ink2);margin:0 0 18px;max-width:860px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g32{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+@media (max-width:900px){.g2,.g32{grid-template-columns:1fr}}
+.card{background:var(--surface);border-radius:14px;padding:18px 18px 14px;box-shadow:0 1px 2px rgba(0,0,0,.04);border:1px solid #eceef2;min-width:0}
+.card h3{margin:0 0 2px;font-size:16px}
+.card .desc{margin:0 0 10px;color:var(--ink2);font-size:13.5px}
+.src{font-size:12px;color:var(--ink3);margin-top:8px}
+.src a{color:var(--ink3)}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.seg{display:inline-flex;background:#eef0f3;border-radius:10px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;padding:6px 11px;border-radius:8px;font:inherit;font-size:13px;color:var(--ink2);cursor:pointer}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12);font-weight:600}
+select{font:inherit;font-size:14px;padding:7px 10px;border-radius:9px;border:1px solid #d5d8de;background:#fff;color:var(--ink);max-width:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--ink2);margin:2px 0 6px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px}
+.legend i.dot{width:10px;height:10px;border-radius:50%}
+.legend i.sq{width:11px;height:11px;border-radius:3px}
+svg{display:block;max-width:100%;overflow:visible}
+svg text{font-family:inherit;fill:var(--ink2);font-size:11.5px}
+.axis path,.axis line{stroke:#cfd3d9}
+.axis .tick line.gridl{stroke:var(--grid)}
+.axis text{fill:var(--ink3)}
+.tt{position:fixed;pointer-events:none;z-index:50;background:#fff;color:var(--ink);border:1px solid #e1e4e8;box-shadow:0 6px 24px rgba(0,0,0,.12);border-radius:10px;padding:9px 11px;font-size:13px;line-height:1.4;max-width:300px;opacity:0;transition:opacity .08s}
+.tt .h{font-weight:700;margin-bottom:3px}
+.tt .r{display:flex;justify-content:space-between;gap:14px}
+.tt .r i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.tt .muted{color:var(--ink2);font-size:12px}
+.finding{background:#eaf3fd;border-left:4px solid var(--accent);border-radius:8px;padding:10px 14px;font-size:14px;margin:0 0 16px;max-width:980px}
+.finding b{color:#0e3d7e}
+.maplegend{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink2);margin-top:6px;flex-wrap:wrap}
+.maplegend .ramp{height:10px;width:220px;border-radius:3px}
+table.data{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+table.data th{position:sticky;top:0;background:#f7f8fa;text-align:right;font-weight:600;color:var(--ink2);padding:8px 8px;border-bottom:1px solid var(--line);cursor:pointer;user-select:none;vertical-align:bottom;font-size:12px}
+table.data th:first-child,table.data td:first-child{text-align:left}
+table.data td{padding:6px 8px;border-bottom:1px solid #f0f1f4;text-align:right}
+table.data tr.cz td{background:#eaf3fd;font-weight:650}
+table.data tr.eu td{background:#f4f4f4;font-style:italic}
+table.data th.sorted::after{content:" ▾"}
+table.data th.sorted.asc::after{content:" ▴"}
+.tablewrap{max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:700px){.calc{grid-template-columns:1fr}}
+.calc label{font-size:13px;color:var(--ink2);display:block;margin:8px 0 4px}
+.calc input[type=range]{width:100%}
+.big{font-size:44px;font-weight:780;letter-spacing:-.02em;line-height:1.05;font-variant-numeric:tabular-nums}
+.big small{font-size:18px;color:var(--ink2);font-weight:600}
+.pill{display:inline-block;background:#eef0f3;border-radius:999px;padding:2px 9px;font-size:12px;color:var(--ink2);margin-right:4px}
+.btn{border:1px solid #d5d8de;background:#fff;border-radius:9px;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer}
+.btn:hover{background:#f7f8fa}
+ol.refs{font-size:13.5px;color:var(--ink2);padding-left:20px}
+ol.refs li{margin-bottom:5px}
+footer{padding:30px 0 50px;color:var(--ink3);font-size:12.5px}
+.note{font-size:12.5px;color:var(--ink2)}
+.hl{stroke:#0e2a47;stroke-width:2.2px}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Datový dashboard · Eurostat + ČSÚ</div>
+    <h1>Dostupnost bydlení: Česko v evropském srovnání</h1>
+    <p class="lead">Jak rychle zdražovalo bydlení v Česku oproti příjmům, nájmům a ostatním zemím EU? Kolik let musí průměrný Čech pracovat na byt a jak se liší kraje? Dashboard propojuje 13 datových sad Eurostatu a otevřená data Českého statistického úřadu.</p>
+    <div class="meta">Data stažena 18. 12. 2026 · nejnovější dostupný rok 2025 (nájmy v hlavních městech 2026) · všechny grafy jsou interaktivní, najeďte myší</div>
+  </div>
+</header>
+<div class="wrap"><div class="kpis" id="kpis"></div></div>
+
+<nav class="toc"><div class="wrap">
+  <a href="#mapa">Mapa Evropy</a>
+  <a href="#ceny">Ceny vs. příjmy</a>
+  <a href="#naklady">Náklady a nájmy</a>
+  <a href="#podminky">Jak bydlíme</a>
+  <a href="#kraje">Česko podle krajů</a>
+  <a href="#data">Tabulka a metodika</a>
+</div></nav>
+
+<section id="mapa"><div class="wrap">
+  <h2>1. Evropa na mapě</h2>
+  <p class="sub">Vyberte ukazatel. Mapa a žebříček ukazují všech 27 zemí EU; Česko je zvýrazněné. Čím tmavší modrá, tím vyšší hodnota (u diverzní škály červená znamená nad dlouhodobým průměrem).</p>
+  <div class="controls"><select id="mapMetric" aria-label="Ukazatel na mapě"></select></div>
+  <div class="grid g32">
+    <div class="card"><h3 id="mapTitle"></h3><p class="desc" id="mapDesc"></p><div id="euMap"></div><div class="maplegend" id="mapLegend"></div><div class="src" id="mapSrc"></div></div>
+    <div class="card"><h3>Žebříček zemí EU</h3><p class="desc" id="rankDesc"></p><div id="rankBars"></div></div>
+  </div>
+</div></section>
+
+<section id="ceny"><div class="wrap">
+  <h2>2. Ceny utíkají příjmům</h2>
+  <p class="sub">Index cen rezidenčních nemovitostí (HPI) a standardizovaný poměr cena/příjem z Eurostatu. Ten poměřuje ceny bydlení s disponibilním příjmem domácností na obyvatele, takže je přímou mírou dostupnosti.</p>
+  <div class="finding" id="findPrices"></div>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Ceny bydlení, index 2015 = 100</h3>
+      <p class="desc">Česko a sousední země proti průměru EU. Šedé linky jsou ostatní státy EU (najeďte na ně).</p>
+      <div class="controls"><div class="seg" id="hpiMode"><button data-v="nom" class="on">Nominálně</button><button data-v="real">Reálně (očištěno o inflaci HICP)</button></div></div>
+      <div class="legend" id="lgFocus"></div>
+      <div id="hpiChart"></div>
+      <div class="src">Zdroj: Eurostat <a href="https://ec.europa.eu/eurostat/databrowser/view/prc_hpi_a/default/table" target="_blank">prc_hpi_a</a>, <a href="https://ec.europa.eu/eurostat/databrowser/view/prc_hicp_aind/default/table" target="_blank">prc_hicp_aind</a>; reálný index = HPI / HICP × 100 (vlastní výpočet). Řecko HPI nevykazuje.</div>
+    </div>
+    <div class="card">
+      <h3>Poměr cena/příjem vůči dlouhodobému průměru</h3>
+      <p class="desc">100 = dlouhodobý průměr dané země. Hodnoty nad 100 znamenají, že bydlení je vzhledem k příjmům dražší než obvykle.</p>
+      <div class="legend" id="lgFocus2"></div>
+      <div id="ptiChart"></div>
+      <div class="src">Zdroj: Eurostat <a href="https://ec.europa.eu/eurostat/databrowser/view/tipsho60/default/table" target="_blank">tipsho60</a> (PTIR_LT_AVG).</div>
+    </div>
+    <div class="card">
+      <h3>O kolik se zhoršil poměr cena/příjem mezi 2015 a 2025</h3>
+      <p class="desc">Změna standardizovaného poměru cena/příjem v %. Kladná hodnota znamená, že bydlení je vůči příjmům méně dostupné než v roce 2015.</p>
+      <div id="ptiChg"></div>
+      <div class="src">Zdroj: Eurostat <a href="https://ec.europa.eu/eurostat/databrowser/view/tipsho60/default/table" target="_blank">tipsho60</a> (PTIR_I25), vlastní výpočet.</div>
+    </div>
+    <div class="card">
+      <h3>Drahé bydlení vs. finanční zátěž domácností</h3>
+      <p class="desc">Osa X: poměr cena/příjem vůči dlouhodobému průměru (2025). Osa Y: podíl lidí, kteří na bydlení dávají více než 40 % disponibilního příjmu (2025).</p>
+      <div id="scatter"></div>
+      <div class="src">Zdroj: Eurostat <a href="https://ec.europa.eu/eurostat/databrowser/view/tipsho60/default/table" target="_blank">tipsho60</a>, <a href="https://ec.europa.eu/eurostat/databrowser/view/ilc_lvho07a/default/table" target="_blank">ilc_lvho07a</a>.</div>
+    </div>
+  </div>
+</div></section>
+
+<section id="naklady"><div class="wrap">
+  <h2>3. Náklady na bydlení a nájmy</h2>
+  <p class="sub">Kdo bydlení skutečně platí? Ceny nemovitostí dopadají hlavně na ty, kdo kupují. Nájemníci a domácnosti s hypotékou nesou zátěž každý měsíc.</p>
+  <div class="finding" id="findCosts"></div>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Česko: ceny bytů, mzdy, nájmy a inflace (2015 = 100)</h3>
+      <p class="desc">Nůžky mezi cenami nemovitostí a mzdami se rozevírají od roku 2016.</p>
+      <div class="legend" id="lgScissors"></div>
+      <div id="scissors"></div>
+      <div class="src">Zdroj: Eurostat prc_hpi_a (ceny), prc_hicp_aind CP041 (nájemné) a CP00 (inflace); ČSÚ <a href="https://data.csu.gov.cz/datastat/info/SADA/MZDR" target="_blank">MZDR</a> (průměrná hrubá měsíční mzda).</div>
+    </div>
+    <div class="card">
+      <h3>Míra přetížení náklady na bydlení podle typu bydlení (2025)</h3>
+      <p class="desc">Podíl osob, jejichž náklady na bydlení převyšují 40 % disponibilního příjmu.</p>
+      <div class="legend" id="lgTenure"></div>
+      <div id="burdenTenure"></div>
+      <div class="src">Zdroj: Eurostat <a href="https://ec.europa.eu/eurostat/databrowser/view/ilc_lvho07c/default/table" target="_blank">ilc_lvho07c</a>.</div>
+    </div>
+    <div class="card">
+      <h3>Podíl nákladů na bydlení v disponibilním příjmu domácností (%)</h3>
+      <p class="desc">Průměrný podíl nákladů na bydlení (nájem, splátka úroků, energie, údržba) v příjmu.</p>
+      <div class="legend" id="lgFocus3"></div>
+      <div id="shareChart"></div>
+      <div class="src">Zdroj: Eurostat <a href="https://ec.europa.eu/eurostat/databrowser/view/ilc_mded01/default/table" target="_blank">ilc_mded01</a>.</div>
+    </div>
+    <div class="card">
+      <h3>Nájem v hlavních městech</h3>
+      <p class="desc">Průměrný měsíční nájem bytu se 2 ložnicemi (≈ 3+kk) v hlavním městě.</p>
+      <div class="controls"><div class="seg" id="rentMode"><button data-v="eur" class="on">EUR za měsíc (2026)</button><button data-v="pct">% mediánového příjmu</button></div></div>
+      <div id="rentBars"></div>
+      <div class="src">Zdroj: Eurostat <a href="https://ec.europa.eu/eurostat/databrowser/view/prc_colc_rents/default/table" target="_blank">prc_colc_rents</a> (průzkum nájmů pro výpočet opravných koeficientů platů zaměstnanců EU, odráží spíše vyšší segment trhu), <a href="https://ec.europa.eu/eurostat/databrowser/view/ilc_di03/default/table" target="_blank">ilc_di03</a> (medián ekvivalizovaného disp. příjmu 2025, celostátní). Za Nizozemsko je uveden Haag.</div>
+    </div>
+  </div>
+</div></section>
+
+<section id="podminky"><div class="wrap">
+  <h2>4. Jak bydlíme</h2>
+  <p class="sub">Vlastnictví, prostor a samostatnost mladých. Česko je země vlastníků bez hypotéky, ale s menšími byty než západ Evropy.</p>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Struktura bydlení podle právního důvodu užívání (2025)</h3>
+      <p class="desc">Podíl obyvatel. Seřazeno podle podílu vlastníků.</p>
+      <div class="legend" id="lgOwn"></div>
+      <div id="tenureStack"></div>
+      <div class="src">Zdroj: Eurostat <a href="https://ec.europa.eu/eurostat/databrowser/view/ilc_lvho02/default/table" target="_blank">ilc_lvho02</a>.</div>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h3>Mladí (25–34 let) žijící s rodiči (%)</h3>
+        <p class="desc">Vývoj 2015–2025.</p>
+        <div class="legend" id="lgFocus4"></div>
+        <div id="parentsChart"></div>
+        <div class="src">Zdroj: Eurostat <a href="https://ec.europa.eu/eurostat/databrowser/view/ilc_lvps08/default/table" target="_blank">ilc_lvps08</a>.</div>
+      </div>
+      <div class="card">
+        <h3>Přeplněnost bytů vs. počet místností na osobu (2025)</h3>
+        <p class="desc">Míra přeplněnosti = podíl lidí v bytě s nedostatečným počtem místností.</p>
+        <div id="crowdScatter"></div>
+        <div class="src">Zdroj: Eurostat <a href="https://ec.europa.eu/eurostat/databrowser/view/ilc_lvho05a/default/table" target="_blank">ilc_lvho05a</a>, <a href="https://ec.europa.eu/eurostat/databrowser/view/ilc_lvho03/default/table" target="_blank">ilc_lvho03</a>.</div>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section id="kraje"><div class="wrap">
+  <h2>5. Česko podle krajů a okresů (ČSÚ)</h2>
+  <p class="sub">Průměrné kupní ceny bytů a rodinných domů z daňových přiznání (zdroj ČÚZK, zpracování ČSÚ) a průměrné hrubé mzdy podle krajů. Ukazatel „roky mzdy“ = cena 70m² bytu / roční hrubá mzda v kraji.</p>
+  <div class="finding" id="findCZ"></div>
+  <div class="grid g32">
+    <div class="card">
+      <h3 id="czMapTitle"></h3>
+      <div class="controls"><div class="seg" id="czMetric">
+        <button data-v="years" class="on">Roky mzdy na byt 70 m²</button><button data-v="B">Byty Kč/m²</button><button data-v="D">Rodinné domy Kč/m²</button><button data-v="growth">Růst cen bytů 2019–2025</button></div></div>
+      <div id="czMap"></div>
+      <div class="maplegend" id="czLegend"></div>
+      <div class="src">Zdroj: ČSÚ <a href="https://data.csu.gov.cz/datastat/info/SADA/CEN0402" target="_blank">CEN0402</a>, <a href="https://data.csu.gov.cz/datastat/info/SADA/MZDR" target="_blank">MZDR</a> (pracovištní metoda); hranice krajů Eurostat GISCO NUTS 3 (2024).</div>
+    </div>
+    <div class="card">
+      <h3>Kalkulačka: kolik let mzdy stojí byt?</h3>
+      <p class="desc">Kolik ročních hrubých mezd stojí průměrná nemovitost v kraji. Jde o teoretické minimum bez výdajů na život; úrok hypotéky je pouze ilustrativní předpoklad.</p>
+      <div class="calc">
+        <div>
+          <label for="calcKraj">Kraj</label><select id="calcKraj"></select>
+          <label for="calcM2">Velikost bytu: <b id="calcM2v">70</b> m²</label><input type="range" id="calcM2" min="30" max="120" step="5" value="70">
+          <label for="calcType">Typ nemovitosti</label>
+          <div class="seg" id="calcType"><button data-v="B" class="on">Byt</button><button data-v="D">Rodinný dům</button></div>
+        </div>
+        <div id="calcOut"></div>
+      </div>
+    </div>
+  </div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card">
+      <h3>Ceny bytů vs. mzdy v krajích, růst 2019 → 2025</h3>
+      <p class="desc">Ceny bytů za m² rostly ve všech krajích výrazně rychleji než průměrná mzda.</p>
+      <div class="legend"><span><i class="dot" style="background:var(--s2)"></i>Růst ceny bytů (Kč/m²)</span><span><i class="dot" style="background:var(--s1)"></i>Růst průměrné hrubé mzdy</span></div>
+      <div id="dumbbell"></div>
+      <div class="src">Zdroj: ČSÚ CEN0402, MZDR; vlastní výpočet.</div>
+    </div>
+    <div class="card">
+      <h3>Okresy: průměrná kupní cena (Kč/m², 2025)</h3>
+      <div class="controls"><div class="seg" id="okrType"><button data-v="B" class="on">Byty</button><button data-v="D">Rodinné domy</button></div>
+      <div class="seg" id="okrShow"><button data-v="top" class="on">20 nejdražších</button><button data-v="bot">20 nejlevnějších</button><button data-v="all">Všech 76</button></div></div>
+      <div id="okresBars" style="max-height:560px;overflow:auto"></div>
+      <div class="src">Zdroj: ČSÚ <a href="https://data.csu.gov.cz/datastat/info/SADA/CEN0402" target="_blank">CEN0402</a>. Praha je samostatný kraj (byty 131 520 Kč/m²) a není v žebříčku okresů.</div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h3>Bytová výstavba v Česku 2000–2025</h3>
+    <p class="desc">Počet zahájených a dokončených bytů za rok. Ročně se dokončí zhruba 30–40 tisíc bytů, tedy podobně jako před 15 lety, zatímco ceny bydlení se od roku 2015 více než zdvojnásobily.</p>
+    <div class="legend"><span><i class="sq" style="background:var(--s1)"></i>Dokončené byty</span><span><i style="background:var(--s2)"></i>Zahájené byty</span></div>
+    <div id="buildChart"></div>
+    <div class="src">Zdroj: ČSÚ <a href="https://data.csu.gov.cz/datastat/info/SADA/USHV25" target="_blank">USHV25 Bytová výstavba</a>.</div>
+  </div>
+</div></section>
+
+<section id="data"><div class="wrap">
+  <h2>6. Tabulka všech zemí a metodika</h2>
+  <p class="sub">Klikněte na záhlaví sloupce pro seřazení. Tabulku můžete zkopírovat jako CSV a vložit do Excelu.</p>
+  <div class="controls"><button class="btn" id="dlCsv">Kopírovat tabulku jako CSV</button><span class="note" id="csvMsg"></span></div>
+  <div class="tablewrap"><table class="data" id="tbl"></table></div>
+  <div class="grid g2" style="margin-top:18px">
+    <div class="card">
+      <h3>Metodické poznámky</h3>
+      <ul class="note">
+        <li><b>Index cen bydlení (HPI)</b> měří vývoj cen všech nemovitostí na bydlení kupovaných domácnostmi (nové i existující). Nejde o úroveň cen, proto ho nelze použít k porovnání, kde je bydlení „dražší“ v absolutních číslech.</li>
+        <li><b>Poměr cena/příjem</b> (tipsho60) je poměr nominálního HPI a nominálního disponibilního příjmu na obyvatele. Hodnota vůči dlouhodobému průměru ukazuje nadhodnocení vzhledem k historii každé země, ne mezinárodní úroveň.</li>
+        <li><b>Míra přetížení náklady na bydlení</b> = podíl osob v domácnostech, kde celkové náklady na bydlení (po odečtení příspěvků na bydlení) přesahují 40 % disponibilního příjmu (EU-SILC).</li>
+        <li><b>Reálný index</b> je vlastní výpočet: nominální HPI vydělený harmonizovaným indexem spotřebitelských cen (HICP, 2015 = 100).</li>
+        <li><b>Ceny ČSÚ</b> jsou průměrné kupní ceny z daňových přiznání k dani z nabytí nemovitých věcí (data ČÚZK). Zahrnují celý trh, ale reagují se zpožděním.</li>
+        <li><b>Roky mzdy</b> = (cena za m² × plocha) / (12 × průměrná hrubá měsíční mzda v kraji). Hrubá mzda nadhodnocuje kupní sílu, ukazatel slouží k porovnání krajů a v čase.</li>
+        <li><b>Nájmy v hlavních městech</b> pocházejí z průzkumu pro korekční koeficienty platů zaměstnanců EU, odrážejí spíš vyšší tržní segment. Porovnání s celostátním mediánovým příjmem proto ukazuje zátěž v metropoli, ne průměrnou zátěž.</li>
+        <li>Údaje EU-SILC za 2025 vycházejí z příjmů roku 2024. Některé hodnoty jsou předběžné nebo se zlomem v řadě (DK, LU, SK 2025).</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Zdroje dat</h3>
+      <ol class="refs">
+        <li>Eurostat (2026). <i>House price index (2015 = 100) – annual data</i> [prc_hpi_a]. <a href="https://doi.org/10.2908/PRC_HPI_A" target="_blank">doi:10.2908/PRC_HPI_A</a></li>
+        <li>Eurostat (2026). <i>Standardised house price-to-income ratio</i> [tipsho60]. <a href="https://doi.org/10.2908/TIPSHO60" target="_blank">doi:10.2908/TIPSHO60</a></li>
+        <li>Eurostat (2026). <i>HICP – annual data</i> [prc_hicp_aind]. <a href="https://doi.org/10.2908/PRC_HICP_AIND" target="_blank">doi:10.2908/PRC_HICP_AIND</a></li>
+        <li>Eurostat (2026). <i>Housing cost overburden rate by age, sex and poverty status</i> [ilc_lvho07a]; <i>…by tenure status</i> [ilc_lvho07c].</li>
+        <li>Eurostat (2026). <i>Share of housing costs in disposable household income</i> [ilc_mded01].</li>
+        <li>Eurostat (2026). <i>Distribution of population by tenure status</i> [ilc_lvho02]; <i>Overcrowding rate</i> [ilc_lvho05a]; <i>Average number of rooms per person</i> [ilc_lvho03].</li>
+        <li>Eurostat (2026). <i>Persons living with their parents (18–34)</i> [ilc_lvps08]; <i>Arrears on mortgage or rent payments</i> [ilc_mdes06].</li>
+        <li>Eurostat (2026). <i>Mean and median income by age and sex</i> [ilc_di03]; <i>Average rent per month in cities</i> [prc_colc_rents].</li>
+        <li>ČSÚ (2026). <i>Průměrné kupní ceny nemovitostí – zdroj dat ČÚZK (od 2019)</i> [CEN0402]. <a href="https://data.csu.gov.cz/datastat/info/SADA/CEN0402" target="_blank">data.csu.gov.cz</a></li>
+        <li>ČSÚ (2026). <i>Průměrný evidenční počet zaměstnanců a průměrné hrubé měsíční mzdy</i> [MZDR]. <a href="https://data.csu.gov.cz/datastat/info/SADA/MZDR" target="_blank">data.csu.gov.cz</a></li>
+        <li>ČSÚ (2026). <i>Bytová výstavba</i> [USHV25]. <a href="https://data.csu.gov.cz/datastat/info/SADA/USHV25" target="_blank">data.csu.gov.cz</a></li>
+        <li>Eurostat GISCO (2024). <i>NUTS 2024 boundaries</i>, via Nuts2json. <a href="https://github.com/eurostat/Nuts2json" target="_blank">github.com/eurostat/Nuts2json</a></li>
+      </ol>
+    </div>
+  </div>
+</div></section>
+<footer><div class="wrap">Dashboard sestaven z oficiálních statistik Eurostatu a ČSÚ, stav dat k 18. 12. 2026. Grafy: D3.js. Hodnoty označené v datech jako odhad (e), předběžné (p) nebo se zlomem řady (b) jsou zobrazeny bez rozlišení.</div></footer>
+<div class="tt" id="tt"></div>
+
+<script>__D3__</script>
+<script>
+const DATA=__DATA__;
+const GEO=__GEO__;
+</script>
+<script>
+(function(){
+const S=DATA.S, MAN=DATA.man, CSU=DATA.csu;
+const EU27=["BE","BG","CZ","DK","DE","EE","IE","EL","ES","FR","HR","IT","CY","LV","LT","LU","HU","MT","NL","AT","PL","PT","RO","SI","SK","FI","SE"];
+const NAMES={BE:"Belgie",BG:"Bulharsko",CZ:"Česko",DK:"Dánsko",DE:"Německo",EE:"Estonsko",IE:"Irsko",EL:"Řecko",ES:"Španělsko",FR:"Francie",HR:"Chorvatsko",IT:"Itálie",CY:"Kypr",LV:"Lotyšsko",LT:"Litva",LU:"Lucembursko",HU:"Maďarsko",MT:"Malta",NL:"Nizozemsko",AT:"Rakousko",PL:"Polsko",PT:"Portugalsko",RO:"Rumunsko",SI:"Slovinsko",SK:"Slovensko",FI:"Finsko",SE:"Švédsko",EU27_2020:"EU27"};
+const FOCUS=[["CZ","var(--s1)"],["DE","var(--s2)"],["AT","var(--s3)"],["PL","var(--s4)"],["SK","var(--s5)"],["EU27_2020","var(--eu)"]];
+const FC=Object.fromEntries(FOCUS);
+const fmt=(v,d=1)=>v==null||isNaN(v)?"–":v.toLocaleString("cs-CZ",{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmt0=v=>fmt(v,0);
+const tt=document.getElementById("tt");
+function showTT(html,ev){tt.innerHTML=html;tt.style.opacity=1;moveTT(ev)}
+function moveTT(ev){const w=tt.offsetWidth,h=tt.offsetHeight;let x=ev.clientX+14,y=ev.clientY+14;if(x+w>innerWidth-8)x=ev.clientX-w-14;if(y+h>innerHeight-8)y=ev.clientY-h-14;tt.style.left=x+"px";tt.style.top=y+"px"}
+function hideTT(){tt.style.opacity=0}
+const val=(k,g,y)=>{const s=S[k]&&S[k][g];return s&&s[y]!=null?s[y]:null};
+const chg=(k,g,a,b)=>{const x=val(k,g,a),y=val(k,g,b);return x&&y?(y/x-1)*100:null};
+function seg(id,cb){const el=document.getElementById(id);el.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;el.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));cb(b.dataset.v)});return ()=>el.querySelector("button.on").dataset.v}
+function legendFocus(id,keys){document.getElementById(id).innerHTML=(keys||FOCUS.map(f=>f[0])).map(g=>`<span><i style="background:${FC[g]}${g==="EU27_2020"?";height:2px;border-top:2px dashed var(--eu);background:none":""}"></i>${NAMES[g]}</span>`).join("")}
+function width(el){return Math.max(280,el.clientWidth)}
+
+/* ---------- derived ---------- */
+const rentPct=g=>{const r=MAN.rent_capital_flat2_2026[g],i=val("inc_eur",g,"2025");return r&&i?r[1]/(i/12)*100:null};
+const own=g=>{const a=val("tenure_OWN_L",g,"2025"),b=val("tenure_OWN_NL",g,"2025");return a!=null&&b!=null?a+b:null};
+
+/* ---------- KPIs ---------- */
+const cz=CSU.kraje.CZ, mz=CSU.mzdy;
+const years=(k,t,yi,m2)=>CSU.kraje[k][t][yi]*m2/(mz[k][yi+4]*12); // price idx 0=2019 ; wages idx 0=2015 -> 2019 = 4
+const kp=[
+ {lab:"Růst cen bydlení 2015–2025 (nominálně)",val:"+"+fmt0(chg("hpi","CZ","2015","2025"))+"<small> %</small>",cmp:`EU27: <b>+${fmt0(chg("hpi","EU27_2020","2015","2025"))} %</b> · 5. nejvyšší v EU`},
+ {lab:"Poměr cena/příjem vůči dlouhodobému průměru (2025)",val:fmt0(val("pti_lt","CZ","2025"))+"<small> (100 = průměr)</small>",cmp:`EU27: <b>${fmt0(val("pti_lt","EU27_2020","2025"))}</b> · 2. nejhorší v EU po Portugalsku`},
+ {lab:"Roky průměrné hrubé mzdy na byt 70 m² (ČSÚ, 2025)",val:fmt(years("CZ","B",6,70))+"<small> roku</small>",cmp:`2019: <b>${fmt(years("CZ","B",0,70))}</b> · Praha: <b>${fmt(years("CZ010","B",6,70))}</b>`},
+ {lab:"Podíl nákladů na bydlení v příjmu domácností (2025)",val:fmt(val("share","CZ","2025"))+"<small> %</small>",cmp:`EU27: <b>${fmt(val("share","EU27_2020","2025"))} %</b> · 5. nejvyšší v EU`},
+ {lab:"Nájemníci za tržní nájem přetížení náklady (2025)",val:fmt0(val("burden_RENT_MKT","CZ","2025"))+"<small> %</small>",cmp:`EU27: <b>${fmt(val("burden_RENT_MKT","EU27_2020","2025"))} %</b> · celá populace CZ ${fmt(val("burden","CZ","2025"))} %`}
+];
+document.getElementById("kpis").innerHTML=kp.map(k=>`<div class="kpi"><div class="lab">${k.lab}</div><div class="val">${k.val}</div><div class="cmp">${k.cmp}</div></div>`).join("");
+
+/* ---------- metrics for map ---------- */
+const METRICS=[
+ {id:"pti_lt",lab:"Poměr cena/příjem vůči dlouhodobému průměru (2025)",unit:"",d:1,f:g=>val("pti_lt",g,"2025"),div:100,desc:"100 = dlouhodobý průměr země; nad 100 = bydlení je vůči příjmům dražší než obvykle.",src:"tipsho60"},
+ {id:"hpi",lab:"Růst cen bydlení 2015–2025, nominálně (%)",unit:" %",d:0,f:g=>chg("hpi",g,"2015","2025"),desc:"Změna indexu cen rezidenčních nemovitostí.",src:"prc_hpi_a"},
+ {id:"hpir",lab:"Růst cen bydlení 2015–2025, reálně (%)",unit:" %",d:0,f:g=>chg("hpi_real",g,"2015","2025"),desc:"HPI očištěný o inflaci HICP.",src:"prc_hpi_a, prc_hicp_aind"},
+ {id:"ptichg",lab:"Zhoršení poměru cena/příjem 2015–2025 (%)",unit:" %",d:0,f:g=>chg("pti_i",g,"2015","2025"),div:0,desc:"Kladná hodnota = bydlení je vůči příjmům méně dostupné než v roce 2015.",src:"tipsho60"},
+ {id:"share",lab:"Podíl nákladů na bydlení v disponibilním příjmu (%, 2025)",unit:" %",d:1,f:g=>val("share",g,"2025"),desc:"Průměr za všechny domácnosti.",src:"ilc_mded01"},
+ {id:"burden",lab:"Míra přetížení náklady na bydlení (%, 2025)",unit:" %",d:1,f:g=>val("burden",g,"2025"),desc:"Podíl osob, které na bydlení dávají přes 40 % disponibilního příjmu.",src:"ilc_lvho07a"},
+ {id:"burdenR",lab:"Přetížení nájemníků s tržním nájmem (%, 2025)",unit:" %",d:1,f:g=>val("burden_RENT_MKT",g,"2025"),desc:"Podíl nájemníků za tržní nájem s náklady nad 40 % příjmu.",src:"ilc_lvho07c"},
+ {id:"rent",lab:"Nájem bytu se 2 ložnicemi v hlavním městě (% mediánového příjmu)",unit:" %",d:0,f:rentPct,desc:"Nájem bytu se 2 ložnicemi (2026) vůči mediánu ekvivalizovaného příjmu (2025).",src:"prc_colc_rents, ilc_di03"},
+ {id:"rentg",lab:"Růst nájemného 2015–2025 (%)",unit:" %",d:0,f:g=>chg("rent",g,"2015","2025"),desc:"Index nájemného v HICP (skutečné nájmy).",src:"prc_hicp_aind CP041"},
+ {id:"inc",lab:"Mediánový ekvivalizovaný příjem (PPS, 2025)",unit:" PPS",d:0,f:g=>val("inc_pps",g,"2025"),desc:"Ročně, v paritě kupní síly.",src:"ilc_di03"},
+ {id:"own",lab:"Podíl obyvatel ve vlastním bydlení (%, 2025)",unit:" %",d:1,f:own,desc:"Vlastníci s hypotékou i bez ní.",src:"ilc_lvho02"},
+ {id:"crowd",lab:"Míra přeplněnosti bytů (%, 2025)",unit:" %",d:1,f:g=>val("crowd",g,"2025"),desc:"Podíl osob v bytě s nedostatkem místností.",src:"ilc_lvho05a"},
+ {id:"parents",lab:"Mladí 25–34 let žijící s rodiči (%, 2025)",unit:" %",d:1,f:g=>val("parents",g,"2025"),desc:"",src:"ilc_lvps08"},
+ {id:"arrears",lab:"Domácnosti s nedoplatky na nájmu či hypotéce (%, 2025)",unit:" %",d:1,f:g=>val("arrears",g,"2025"),desc:"",src:"ilc_mdes06"}
+];
+const sel=document.getElementById("mapMetric");
+sel.innerHTML=METRICS.map(m=>`<option value="${m.id}">${m.lab}</option>`).join("");
+
+/* geo rewind for d3 (spherical winding) */
+function rewind(fc){fc.features.forEach(f=>{f.geometry.coordinates.forEach(poly=>{poly.forEach((ring,i)=>{const a=d3.geoArea({type:"Polygon",coordinates:[ring]});if((i===0&&a>2*Math.PI)||(i>0&&a<2*Math.PI))ring.reverse()})})});return fc}
+rewind(GEO.eu);rewind(GEO.cz);
+
+const BLUES=["#cce3fd","#9dc8f7","#6aabf1","#338ced","#2370cd","#1757ac","#0e3d7e"];
+const DIV=["#1b64be","#6aabf1","#c9dff6","#efefef","#f6c3c3","#ec7a7a","#c42b2c"];
+
+function drawEuMap(){
+  const m=METRICS.find(x=>x.id===sel.value);
+  const el=document.getElementById("euMap");el.innerHTML="";
+  const W=width(el),H=Math.round(W*0.82);
+  const proj=d3.geoAzimuthalEqualArea().rotate([-12,-52]).fitExtent([[0,0],[W,H]],{type:"MultiPoint",coordinates:[[-10,35.5],[33,69],[34,35],[-9,57],[28,70]]});
+  const path=d3.geoPath(proj);
+  const vals=Object.fromEntries(EU27.map(g=>[g,m.f(g)]));
+  const arr=Object.values(vals).filter(v=>v!=null);
+  let color;
+  if(m.div!=null){const ext=Math.max(...arr.map(v=>Math.abs(v-m.div)));color=d3.scaleQuantize().domain([m.div-ext,m.div+ext]).range(DIV)}
+  else color=d3.scaleQuantize().domain(d3.extent(arr)).nice().range(BLUES);
+  const svg=d3.select(el).append("svg").attr("width",W).attr("height",H).attr("viewBox",`0 0 ${W} ${H}`).attr("role","img").attr("aria-label",m.lab);
+  const feats=GEO.eu.features.slice().sort((a,b)=>(a.id==="CZ")-(b.id==="CZ"));
+  svg.append("g").selectAll("path").data(feats).join("path").attr("d",path)
+   .attr("fill",d=>EU27.includes(d.id)?(vals[d.id]!=null?color(vals[d.id]):"url(#hatch)"):"#e6e8ec")
+   .attr("stroke",d=>d.id==="CZ"?"#0e2a47":"#fff").attr("stroke-width",d=>d.id==="CZ"?2.4:0.7)
+   .style("cursor",d=>EU27.includes(d.id)?"pointer":"default")
+   .on("mousemove",(ev,d)=>{if(!EU27.includes(d.id)){showTT(`<div class="h">${d.properties.na}</div><div class="muted">mimo EU27</div>`,ev);return}
+      const r=arr.slice().sort((a,b)=>b-a).indexOf(vals[d.id])+1;
+      showTT(`<div class="h">${NAMES[d.id]}</div><div class="r"><span>${m.lab.replace(/ \(.*\)$/,"")}</span><b>${fmt(vals[d.id],m.d)}${vals[d.id]!=null?m.unit:""}</b></div>`+(vals[d.id]!=null?`<div class="muted">${r}. místo z ${arr.length} · EU27: ${fmt(m.f("EU27_2020"),m.d)}${m.f("EU27_2020")!=null?m.unit:""}</div>`:"<div class='muted'>bez dat</div>"),ev)})
+   .on("mouseleave",hideTT);
+  svg.append("defs").html(`<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#f1f2f4"/><line x1="0" y1="0" x2="0" y2="6" stroke="#c9ccd2" stroke-width="2"/></pattern>`);
+  const c=proj([15.3,49.8]);
+  svg.append("text").attr("x",c[0]).attr("y",c[1]+4).attr("text-anchor","middle").style("font-weight",700).style("fill","#fff").style("paint-order","stroke").style("stroke","#0e2a47").style("stroke-width","3px").style("font-size","12px").text(fmt(vals.CZ,m.d)).style("pointer-events","none");
+  document.getElementById("mapTitle").textContent=m.lab;
+  document.getElementById("mapDesc").textContent=m.desc;
+  document.getElementById("mapSrc").innerHTML="Zdroj: Eurostat "+m.src.split(", ").map(s=>{const c=s.split(" ")[0];return `<a target="_blank" href="https://ec.europa.eu/eurostat/databrowser/view/${c}/default/table">${s}</a>`}).join(", ")+".";
+  const th=color.thresholds?color.thresholds():[];const dom=color.domain();
+  const cols=color.range();
+  document.getElementById("mapLegend").innerHTML=`<span>${fmt(dom[0],m.d)}</span><span style="display:flex">${cols.map(c=>`<i style="display:inline-block;width:30px;height:10px;background:${c}"></i>`).join("")}</span><span>${fmt(dom[1],m.d)}${m.unit}</span><span style="margin-left:10px;display:inline-flex;align-items:center;gap:5px"><i style="display:inline-block;width:14px;height:10px;background:repeating-linear-gradient(45deg,#c9ccd2 0 2px,#f1f2f4 2px 5px)"></i>bez dat</span>`;
+  drawRank(m,vals);
+}
+function drawRank(m,vals){
+  const el=document.getElementById("rankBars");el.innerHTML="";
+  const rows=EU27.map(g=>({g,v:vals[g]})).concat([{g:"EU27_2020",v:m.f("EU27_2020")}]).filter(r=>r.v!=null).sort((a,b)=>b.v-a.v);
+  document.getElementById("rankDesc").textContent=`${m.lab}. Česko: ${rows.findIndex(r=>r.g==="CZ")>=0?(rows.filter(r=>r.g!=="EU27_2020").findIndex(r=>r.g==="CZ")+1)+". místo z "+rows.filter(r=>r.g!=="EU27_2020").length:"bez dat"}.`;
+  const W=width(el),rh=17,H=rows.length*rh+8,L=96,R=46;
+  const lo=Math.min(0,d3.min(rows,r=>r.v)),x=d3.scaleLinear().domain([lo,d3.max(rows,r=>r.v)]).range([L,W-R]);
+  const svg=d3.select(el).append("svg").attr("width",W).attr("height",H);
+  const g=svg.selectAll("g").data(rows).join("g").attr("transform",(d,i)=>`translate(0,${i*rh+4})`);
+  g.append("rect").attr("x",d=>Math.min(x(0),x(d.v))).attr("y",2).attr("height",rh-5).attr("width",d=>Math.max(1,Math.abs(x(d.v)-x(0)))).attr("rx",3)
+   .attr("fill",d=>d.g==="CZ"?"var(--s1)":d.g==="EU27_2020"?"var(--eu)":"#b7c3d3");
+  g.append("text").attr("x",L-6).attr("y",rh-5).attr("text-anchor","end").text(d=>NAMES[d.g]).style("font-weight",d=>d.g==="CZ"||d.g==="EU27_2020"?700:400).style("fill",d=>d.g==="CZ"?"var(--ink)":null);
+  g.append("text").attr("x",d=>x(Math.max(0,d.v))+4).attr("y",rh-5).text(d=>fmt(d.v,m.d)).style("font-variant-numeric","tabular-nums").style("fill","var(--ink)").style("font-size","11px");
+  if(m.div)svg.append("line").attr("x1",x(m.div)).attr("x2",x(m.div)).attr("y1",0).attr("y2",H).attr("stroke","#8a8d94").attr("stroke-dasharray","3,3");
+  g.append("rect").attr("x",0).attr("width",W).attr("height",rh).attr("fill","transparent").on("mousemove",(ev,d)=>showTT(`<div class="h">${NAMES[d.g]}</div><div class="r"><span>Hodnota</span><b>${fmt(d.v,m.d)}${m.unit}</b></div>`,ev)).on("mouseleave",hideTT);
+}
+sel.addEventListener("change",drawEuMap);
+
+/* ---------- generic line chart ---------- */
+function lineChart(el,{series,years,yLabel,others=[],base=null,h=300,d=1,unit=""}){
+  el.innerHTML="";const W=width(el),H=h,m={t:10,r:70,b:26,l:40};
+  const all=series.concat(others);
+  const ys=all.flatMap(s=>years.map(y=>s.v[y]).filter(v=>v!=null));
+  const x=d3.scalePoint().domain(years).range([m.l,W-m.r]);
+  const y=d3.scaleLinear().domain(d3.extent(ys.concat(base!=null?[base]:[]))).nice().range([H-m.b,m.t]);
+  const svg=d3.select(el).append("svg").attr("width",W).attr("height",H);
+  svg.append("g").attr("class","axis").attr("transform",`translate(0,${H-m.b})`).call(d3.axisBottom(x).tickValues(years.filter((y,i)=>years.length<12||i%2===0)).tickSizeOuter(0));
+  svg.append("g").attr("class","axis").attr("transform",`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W-m.l-m.r)).tickFormat(v=>fmt(v,0))).call(g=>{g.select(".domain").remove();g.selectAll(".tick line").attr("class","gridl")});
+  if(base!=null)svg.append("line").attr("x1",m.l).attr("x2",W-m.r).attr("y1",y(base)).attr("y2",y(base)).attr("stroke","#9aa0a8").attr("stroke-dasharray","4,3");
+  const line=d3.line().defined(v=>v[1]!=null).x(v=>x(v[0])).y(v=>y(v[1]));
+  const pts=s=>years.map(yy=>[yy,s.v[yy]!=null?s.v[yy]:null]);
+  const og=svg.append("g");
+  others.forEach(s=>{og.append("path").attr("d",line(pts(s))).attr("fill","none").attr("stroke","var(--other)").attr("stroke-width",1.2).attr("opacity",.7)
+    .on("mouseover",function(ev){d3.select(this).attr("stroke","#6b7280").attr("stroke-width",2).attr("opacity",1).raise();})
+    .on("mousemove",ev=>{const yy=years[d3.minIndex(years,v=>Math.abs(x(v)-d3.pointer(ev,svg.node())[0]))];showTT(`<div class="h">${s.name}</div><div class="r"><span>${yy}</span><b>${fmt(s.v[yy],d)}${unit}</b></div>`,ev)})
+    .on("mouseout",function(){d3.select(this).attr("stroke","var(--other)").attr("stroke-width",1.2).attr("opacity",.7);hideTT()})});
+  const labels=[];
+  series.forEach(s=>{svg.append("path").attr("d",line(pts(s))).attr("fill","none").attr("stroke",s.color).attr("stroke-width",s.w||2).attr("stroke-dasharray",s.dash||null).style("pointer-events","none");
+    const last=[...years].reverse().find(yy=>s.v[yy]!=null);if(last)labels.push({s,y:y(s.v[last]),x:x(last)})});
+  labels.sort((a,b)=>a.y-b.y);for(let i=1;i<labels.length;i++)if(labels[i].y-labels[i-1].y<13)labels[i].y=labels[i-1].y+13;
+  labels.forEach(l=>svg.append("text").attr("x",l.x+6).attr("y",l.y+4).text(l.s.short||l.s.name).style("fill","var(--ink)").style("font-weight",l.s.bold?700:500));
+  // crosshair
+  const ch=svg.append("line").attr("y1",m.t).attr("y2",H-m.b).attr("stroke","#9aa0a8").style("opacity",0);
+  const dots=svg.append("g");
+  svg.append("rect").attr("x",m.l).attr("y",m.t).attr("width",W-m.l-m.r).attr("height",H-m.t-m.b).attr("fill","transparent").lower()
+  .on("mousemove",ev=>{const px=d3.pointer(ev)[0];const yy=years[d3.minIndex(years,v=>Math.abs(x(v)-px))];ch.attr("x1",x(yy)).attr("x2",x(yy)).style("opacity",1);
+     dots.selectAll("circle").data(series.filter(s=>s.v[yy]!=null)).join("circle").attr("cx",x(yy)).attr("cy",s=>y(s.v[yy])).attr("r",4.5).attr("fill",s=>s.color).attr("stroke","#fff").attr("stroke-width",2);
+     showTT(`<div class="h">${yy}</div>`+series.filter(s=>s.v[yy]!=null).sort((a,b)=>b.v[yy]-a.v[yy]).map(s=>`<div class="r"><span><i style="background:${s.color}"></i>${s.name}</span><b>${fmt(s.v[yy],d)}${unit}</b></div>`).join(""),ev)})
+  .on("mouseleave",()=>{ch.style("opacity",0);dots.selectAll("circle").remove();hideTT()});
+  svg.select("rect").lower();
+}
+const focusSeries=(key,keys)=>(keys||FOCUS.map(f=>f[0])).filter(g=>S[key][g]).map(g=>({name:NAMES[g],short:g==="EU27_2020"?"EU27":NAMES[g],v:S[key][g],color:FC[g],w:g==="CZ"?3:2,dash:g==="EU27_2020"?"5,4":null,bold:g==="CZ"}));
+const otherSeries=key=>EU27.filter(g=>!FC[g]&&S[key][g]).map(g=>({name:NAMES[g],v:S[key][g]}));
+const yrs=(a,b)=>d3.range(a,b+1).map(String);
+
+legendFocus("lgFocus");legendFocus("lgFocus2");legendFocus("lgFocus3");legendFocus("lgFocus4");
+let hpiMode="nom";
+function drawHpi(){const k=hpiMode==="nom"?"hpi":"hpi_real";lineChart(document.getElementById("hpiChart"),{series:focusSeries(k),others:otherSeries(k),years:hpiMode==="nom"?yrs(2010,2025):yrs(2015,2025),base:100,h:330})}
+seg("hpiMode",v=>{hpiMode=v;drawHpi()});
+function drawPti(){lineChart(document.getElementById("ptiChart"),{series:focusSeries("pti_lt"),others:otherSeries("pti_lt"),years:yrs(2010,2025),base:100,h:330})}
+
+/* ---------- horizontal bars generic ---------- */
+function hbars(el,rows,{d=1,unit="",hi="CZ",zero=0,rh=17,L=100,color=null}={}){
+  el.innerHTML="";const W=width(el),H=rows.length*rh+20,R=50;
+  const lo=Math.min(zero,d3.min(rows,r=>r.v)),x=d3.scaleLinear().domain([lo,d3.max(rows,r=>r.v)]).nice().range([L,W-R]);
+  const svg=d3.select(el).append("svg").attr("width",W).attr("height",H);
+  svg.append("g").attr("class","axis").attr("transform",`translate(0,${H-16})`).call(d3.axisBottom(x).ticks(5).tickSizeOuter(0).tickFormat(v=>fmt(v,0)));
+  const g=svg.selectAll("g.row").data(rows).join("g").attr("class","row").attr("transform",(d,i)=>`translate(0,${i*rh})`);
+  g.append("rect").attr("x",r=>Math.min(x(0),x(r.v))).attr("y",2).attr("height",rh-5).attr("rx",3).attr("width",r=>Math.max(1,Math.abs(x(r.v)-x(0))))
+   .attr("fill",r=>color?color(r):r.k===hi?"var(--s1)":r.k==="EU27_2020"?"var(--eu)":"#b7c3d3");
+  g.append("text").attr("x",L-6).attr("y",rh-5).attr("text-anchor","end").text(r=>r.n).style("font-weight",r=>r.k===hi||r.k==="EU27_2020"?700:400).style("fill",r=>r.k===hi?"var(--ink)":null);
+  g.append("text").attr("x",r=>x(Math.max(0,r.v))+4).attr("y",rh-5).text(r=>fmt(r.v,d)).style("fill","var(--ink)").style("font-size","11px");
+  g.append("rect").attr("width",W).attr("height",rh).attr("fill","transparent").on("mousemove",(ev,r)=>showTT(`<div class="h">${r.n}</div><div class="r"><span>Hodnota</span><b>${fmt(r.v,d)}${unit}</b></div>${r.extra||""}`,ev)).on("mouseleave",hideTT);
+}
+function drawPtiChg(){
+  const rows=EU27.concat(["EU27_2020"]).map(g=>({k:g,n:NAMES[g],v:chg("pti_i",g,"2015","2025")})).filter(r=>r.v!=null).sort((a,b)=>b.v-a.v);
+  hbars(document.getElementById("ptiChg"),rows,{d:1,unit:" %"});
+}
+/* scatter */
+function scatter(el,pts,{xl,yl,xd=0,yd=1,h=330,xref=null}){
+  el.innerHTML="";const W=width(el),H=h,m={t:12,r:16,b:38,l:42};
+  const x=d3.scaleLinear().domain(d3.extent(pts,p=>p.x)).nice().range([m.l,W-m.r]);
+  const y=d3.scaleLinear().domain([0,d3.max(pts,p=>p.y)]).nice().range([H-m.b,m.t]);
+  const svg=d3.select(el).append("svg").attr("width",W).attr("height",H);
+  svg.append("g").attr("class","axis").attr("transform",`translate(0,${H-m.b})`).call(d3.axisBottom(x).ticks(6).tickSize(-(H-m.t-m.b)).tickFormat(v=>fmt(v,xd))).call(g=>{g.selectAll(".tick line").attr("class","gridl");g.select(".domain").remove()});
+  svg.append("g").attr("class","axis").attr("transform",`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W-m.l-m.r)).tickFormat(v=>fmt(v,0))).call(g=>{g.selectAll(".tick line").attr("class","gridl");g.select(".domain").remove()});
+  svg.append("text").attr("x",W-m.r).attr("y",H-4).attr("text-anchor","end").text(xl);
+  svg.append("text").attr("x",m.l).attr("y",m.t-2).text(yl).attr("dy","-2");
+  if(xref!=null)svg.append("line").attr("x1",x(xref)).attr("x2",x(xref)).attr("y1",m.t).attr("y2",H-m.b).attr("stroke","#9aa0a8").attr("stroke-dasharray","4,3");
+  const order=pts.slice().sort((a,b)=>(a.k==="CZ")-(b.k==="CZ"));
+  svg.append("g").selectAll("circle").data(order).join("circle").attr("cx",p=>x(p.x)).attr("cy",p=>y(p.y)).attr("r",p=>p.k==="CZ"?8:p.k==="EU27_2020"?7:6)
+    .attr("fill",p=>FC[p.k]||"#b7c3d3").attr("stroke","#fff").attr("stroke-width",2)
+    .on("mousemove",(ev,p)=>showTT(`<div class="h">${NAMES[p.k]}</div><div class="r"><span>${xl}</span><b>${fmt(p.x,xd)}</b></div><div class="r"><span>${yl}</span><b>${fmt(p.y,yd)}</b></div>`,ev)).on("mouseleave",hideTT);
+  const ex=new Set([...pts].sort((a,b)=>b.y-a.y).slice(0,2).concat([...pts].sort((a,b)=>b.x-a.x).slice(0,1)).map(p=>p.k));svg.append("g").selectAll("text").data(order.filter(p=>FC[p.k]||ex.has(p.k))).join("text").attr("x",p=>x(p.x)+9).attr("y",p=>y(p.y)+4).text(p=>p.k==="EU27_2020"?"EU27":NAMES[p.k]).style("fill","var(--ink)").style("font-weight",p=>p.k==="CZ"?700:400).style("pointer-events","none");
+}
+function drawScatter(){
+  const pts=EU27.concat(["EU27_2020"]).map(g=>({k:g,x:val("pti_lt",g,"2025"),y:val("burden",g,"2025")})).filter(p=>p.x!=null&&p.y!=null);
+  scatter(document.getElementById("scatter"),pts,{xl:"Cena/příjem vs. dlouhodobý průměr (=100)",yl:"Přetížení náklady (%)",xd:0,yd:1,xref:100});
+}
+/* ---------- costs ---------- */
+function drawScissors(){
+  const w=CSU.mzdy.CZ;const wv={};yrs(2015,2025).forEach((y,i)=>wv[y]=w[i]/w[0]*100);
+  const ser=[{name:"Ceny bydlení (HPI)",v:S.hpi.CZ,color:"var(--s1)",w:3,bold:true,short:"Ceny bydlení"},{name:"Průměrná hrubá mzda (ČSÚ)",short:"Mzdy",v:wv,color:"var(--s3)"},{name:"Inflace (HICP)",short:"Inflace",v:S.hicp.CZ,color:"var(--eu)",dash:"5,4"},{name:"Nájemné (HICP)",short:"Nájemné",v:S.rent.CZ,color:"var(--s2)"}];
+  document.getElementById("lgScissors").innerHTML=ser.map(s=>`<span><i style="background:${s.color}"></i>${s.name}</span>`).join("");
+  lineChart(document.getElementById("scissors"),{series:ser,years:yrs(2015,2025),base:100,h:320});
+}
+function drawBurdenTenure(){
+  const el=document.getElementById("burdenTenure");el.innerHTML="";
+  const geos=["CZ","EU27_2020","DE","AT","PL","SK"],T=[["OWN_NL","Vlastník bez hypotéky","#b7c3d3"],["OWN_L","Vlastník s hypotékou","var(--s3)"],["RENT_FR","Nájem regulovaný/zdarma","var(--s4)"],["RENT_MKT","Nájem za tržní cenu","var(--s2)"]];
+  document.getElementById("lgTenure").innerHTML=T.map(t=>`<span><i class="sq" style="background:${t[2]}"></i>${t[1]}</span>`).join("");
+  const W=width(el),H=300,m={t:10,r:10,b:26,l:36};
+  const x0=d3.scaleBand().domain(geos).range([m.l,W-m.r]).paddingInner(.22),x1=d3.scaleBand().domain(T.map(t=>t[0])).range([0,x0.bandwidth()]).padding(.08);
+  const y=d3.scaleLinear().domain([0,d3.max(geos.flatMap(g=>T.map(t=>val("burden_"+t[0],g,"2025"))))]).nice().range([H-m.b,m.t]);
+  const svg=d3.select(el).append("svg").attr("width",W).attr("height",H);
+  svg.append("g").attr("class","axis").attr("transform",`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W-m.l-m.r))).call(g=>{g.select(".domain").remove();g.selectAll(".tick line").attr("class","gridl")});
+  svg.append("g").attr("class","axis").attr("transform",`translate(0,${H-m.b})`).call(d3.axisBottom(x0).tickFormat(g=>g==="EU27_2020"?"EU27":NAMES[g]).tickSizeOuter(0)).selectAll("text").style("font-weight",g=>g==="CZ"?700:400).style("fill","var(--ink)");
+  geos.forEach(g=>{T.forEach(t=>{const v=val("burden_"+t[0],g,"2025");if(v==null)return;const yy=y(v);
+    svg.append("path").attr("d",`M${x0(g)+x1(t[0])},${H-m.b}V${yy+3}q0,-3 3,-3h${x1.bandwidth()-6}q3,0 3,3V${H-m.b}Z`).attr("fill",t[2])
+     .on("mousemove",ev=>showTT(`<div class="h">${NAMES[g]}</div><div class="r"><span>${t[1]}</span><b>${fmt(v)} %</b></div>`,ev)).on("mouseleave",hideTT);
+    if(t[0]==="RENT_MKT")svg.append("text").attr("x",x0(g)+x1(t[0])+x1.bandwidth()/2).attr("y",yy-4).attr("text-anchor","middle").text(fmt0(v)).style("fill","var(--ink)").style("font-size","11px");
+  })});
+}
+function drawShare(){lineChart(document.getElementById("shareChart"),{series:focusSeries("share"),others:otherSeries("share"),years:yrs(2015,2025),h:300,unit:" %"})}
+let rentMode="eur";
+function drawRent(){
+  const rows=EU27.filter(g=>MAN.rent_capital_flat2_2026[g]).map(g=>{const r=MAN.rent_capital_flat2_2026[g];return{k:g,n:r[0],v:rentMode==="eur"?r[1]:rentPct(g),extra:`<div class="muted">${NAMES[g]} · nájem ${fmt0(r[1])} € · medián příjmu ${fmt0(val("inc_eur",g,"2025")/12)} €/měs.</div>`}}).sort((a,b)=>b.v-a.v);
+  hbars(document.getElementById("rentBars"),rows,{d:0,unit:rentMode==="eur"?" €":" %",L:84,rh:16});
+}
+seg("rentMode",v=>{rentMode=v;drawRent()});
+/* ---------- conditions ---------- */
+function drawTenure(){
+  const el=document.getElementById("tenureStack");el.innerHTML="";
+  const T=[["OWN_NL","Vlastník bez hypotéky","#1757ac"],["OWN_L","Vlastník s hypotékou","#6aabf1"],["RENT_FR","Nájem regulovaný/zdarma","#f2a600"],["RENT_MKT","Nájem za tržní cenu","#f47230"]];
+  document.getElementById("lgOwn").innerHTML=T.map(t=>`<span><i class="sq" style="background:${t[2]}"></i>${t[1]}</span>`).join("");
+  const rows=EU27.concat(["EU27_2020"]).map(g=>({g,vs:T.map(t=>val("tenure_"+t[0],g,"2025")||0)})).sort((a,b)=>(b.vs[0]+b.vs[1])-(a.vs[0]+a.vs[1]));
+  const W=width(el),rh=19,L=100,H=rows.length*rh+22;
+  const x=d3.scaleLinear().domain([0,100]).range([L,W-8]);
+  const svg=d3.select(el).append("svg").attr("width",W).attr("height",H);
+  svg.append("g").attr("class","axis").attr("transform",`translate(0,${H-18})`).call(d3.axisBottom(x).ticks(5).tickFormat(v=>v+" %").tickSizeOuter(0));
+  rows.forEach((r,i)=>{let acc=0;const g=svg.append("g").attr("transform",`translate(0,${i*rh})`);
+    g.append("text").attr("x",L-6).attr("y",rh-6).attr("text-anchor","end").text(NAMES[r.g]).style("font-weight",r.g==="CZ"||r.g==="EU27_2020"?700:400).style("fill",r.g==="CZ"?"var(--ink)":null);
+    r.vs.forEach((v,j)=>{const x0=x(acc);acc+=v;g.append("rect").attr("x",x0+(j?1:0)).attr("y",2).attr("height",rh-5).attr("width",Math.max(0,x(acc)-x0-(j?2:1))).attr("fill",T[j][2]).attr("rx",j===0?3:0)});
+    if(r.g==="CZ")g.append("rect").attr("x",L-2).attr("y",0).attr("width",W-L-6+2).attr("height",rh-1).attr("fill","none").attr("stroke","#0e2a47").attr("stroke-width",1.5).attr("rx",4);
+    g.append("rect").attr("width",W).attr("height",rh).attr("fill","transparent").on("mousemove",ev=>showTT(`<div class="h">${NAMES[r.g]}</div>`+T.map((t,j)=>`<div class="r"><span><i style="background:${t[2]}"></i>${t[1]}</span><b>${fmt(r.vs[j])} %</b></div>`).join(""),ev)).on("mouseleave",hideTT);
+  });
+}
+function drawParents(){lineChart(document.getElementById("parentsChart"),{series:focusSeries("parents"),others:otherSeries("parents"),years:yrs(2015,2025),h:260,unit:" %"})}
+function drawCrowd(){
+  const pts=EU27.concat(["EU27_2020"]).map(g=>({k:g,x:MAN.rooms_2025[g],y:val("crowd",g,"2025")})).filter(p=>p.x!=null&&p.y!=null);
+  scatter(document.getElementById("crowdScatter"),pts,{xl:"Místností na osobu",yl:"Přeplněnost (%)",xd:1,yd:1,h:280});
+}
+/* ---------- Czechia ---------- */
+const KR=Object.keys(CSU.kraje).filter(k=>k!=="CZ");
+let czM="years";
+const czVal=(k,mm)=>mm==="years"?years(k,"B",6,70):mm==="growth"?(CSU.kraje[k].B[6]/CSU.kraje[k].B[0]-1)*100:CSU.kraje[k][mm][6];
+const czLab={years:["Roky průměrné hrubé mzdy na byt 70 m² (2025)"," let",1],B:["Průměrná kupní cena bytů (Kč/m², 2025)"," Kč/m²",0],D:["Průměrná kupní cena rodinných domů (Kč/m², 2025)"," Kč/m²",0],growth:["Růst průměrné ceny bytů 2019–2025 (%)"," %",0]};
+function drawCzMap(){
+  const el=document.getElementById("czMap");el.innerHTML="";
+  const W=width(el),H=Math.round(W*0.6);
+  const proj=d3.geoMercator().fitExtent([[6,6],[W-6,H-6]],GEO.cz);const path=d3.geoPath(proj);
+  const vals=Object.fromEntries(KR.map(k=>[k,czVal(k,czM)]));const L=czLab[czM];
+  const color=d3.scaleQuantize().domain(d3.extent(Object.values(vals))).nice().range(BLUES);
+  const svg=d3.select(el).append("svg").attr("width",W).attr("height",H);
+  svg.selectAll("path").data(GEO.cz.features).join("path").attr("d",path).attr("fill",f=>color(vals[f.id])).attr("stroke","#fff").attr("stroke-width",1.2).style("cursor","pointer")
+   .on("mousemove",(ev,f)=>{const k=f.id,c=CSU.kraje[k];showTT(`<div class="h">${c.n}</div><div class="r"><span>Byty 2025</span><b>${fmt0(c.B[6])} Kč/m²</b></div><div class="r"><span>Rodinné domy 2025</span><b>${fmt0(c.D[6])} Kč/m²</b></div><div class="r"><span>Průměrná hrubá mzda 2025</span><b>${fmt0(CSU.mzdy[k][10])} Kč</b></div><div class="r"><span>Byt 70 m² = roků mzdy</span><b>${fmt(years(k,"B",6,70))}</b></div><div class="r"><span>Růst cen bytů 2019–25</span><b>+${fmt0((c.B[6]/c.B[0]-1)*100)} %</b></div>`,ev)})
+   .on("mouseleave",hideTT).on("click",(ev,f)=>{document.getElementById("calcKraj").value=f.id;drawCalc()});
+  svg.selectAll("text").data(GEO.cz.features).join("text").attr("transform",f=>{const c=f.id==="CZ020"?proj([14.35,49.72]):path.centroid(f);return `translate(${c[0]},${c[1]+4})`}).attr("text-anchor","middle")
+   .text(f=>fmt(vals[f.id],L[2])).style("font-weight",700).style("font-size","12px").style("fill",f=>BLUES.indexOf(color(vals[f.id]))>=3?"#fff":"#0e2a47").style("paint-order","stroke").style("stroke",f=>f.id==="CZ010"?"#0e2a47":"none").style("stroke-width","3px").style("pointer-events","none");
+  document.getElementById("czMapTitle").textContent=L[0];
+  const dom=color.domain();
+  document.getElementById("czLegend").innerHTML=`<span>${fmt(dom[0],L[2])}</span><span style="display:flex">${BLUES.map(c=>`<i style="display:inline-block;width:28px;height:10px;background:${c}"></i>`).join("")}</span><span>${fmt(dom[1],L[2])}${L[1]}</span><span class="note" style="margin-left:8px">Klikněte na kraj pro kalkulačku.</span>`;
+}
+seg("czMetric",v=>{czM=v;drawCzMap()});
+const ck=document.getElementById("calcKraj");
+ck.innerHTML=["CZ"].concat(KR).map(k=>`<option value="${k}">${CSU.kraje[k].n}</option>`).join("");
+let cType="B";
+const pmt=P=>{const r=0.045/12,n=360;return P*r/(1-Math.pow(1+r,-n))};
+function drawCalc(){
+  const k=ck.value,m2=+document.getElementById("calcM2").value;document.getElementById("calcM2v").textContent=m2;
+  const c=CSU.kraje[k],p25=c[cType][6]*m2,p19=c[cType][0]*m2,w25=CSU.mzdy[k][10],w19=CSU.mzdy[k][4];
+  const y25=p25/(w25*12),y19=p19/(w19*12);
+  document.getElementById("calcOut").innerHTML=`<div class="note">${cType==="B"?"Byt":"Rodinný dům"} ${m2} m² · ${c.n}</div>
+   <div class="big">${fmt(y25)}</div><div style="font-weight:600;color:var(--ink2)">roku průměrné hrubé mzdy</div>
+   <div style="margin:8px 0 10px"><span class="pill">2019: ${fmt(y19)} roku</span><span class="pill">${y25>y19?"+":""}${fmt(y25-y19)} roku</span></div>
+   <div class="note">Průměrná cena: <b>${(p25/1e6).toLocaleString("cs-CZ",{maximumFractionDigits:2})} mil. Kč</b> (2019: ${(p19/1e6).toLocaleString("cs-CZ",{maximumFractionDigits:2})} mil.)<br>Průměrná hrubá mzda: <b>${fmt0(w25)} Kč</b>/měsíc (2019: ${fmt0(w19)} Kč)</div>
+   <div class="note" style="margin-top:8px">Ilustrativní hypotéka na 80 % ceny, 30 let, úrok 4,5 % p. a.: splátka <b>${fmt0(pmt(0.8*p25))} Kč</b> měsíčně, tj. <b>${fmt0(pmt(0.8*p25)/w25*100)} %</b> průměrné hrubé mzdy.</div>`;
+}
+ck.addEventListener("change",drawCalc);document.getElementById("calcM2").addEventListener("input",drawCalc);seg("calcType",v=>{cType=v;drawCalc()});
+function drawDumbbell(){
+  const el=document.getElementById("dumbbell");el.innerHTML="";
+  const rows=["CZ"].concat(KR).map(k=>({k,n:CSU.kraje[k].n.replace(" kraj","").replace("Hlavní město ",""),p:(CSU.kraje[k].B[6]/CSU.kraje[k].B[0]-1)*100,w:(CSU.mzdy[k][10]/CSU.mzdy[k][4]-1)*100})).sort((a,b)=>b.p-a.p);
+  const W=width(el),rh=24,L=120,H=rows.length*rh+24;
+  const x=d3.scaleLinear().domain([0,d3.max(rows,r=>r.p)]).nice().range([L,W-40]);
+  const svg=d3.select(el).append("svg").attr("width",W).attr("height",H);
+  svg.append("g").attr("class","axis").attr("transform",`translate(0,${H-18})`).call(d3.axisBottom(x).ticks(5).tickFormat(v=>"+"+v+" %").tickSize(-(H-20))).call(g=>{g.select(".domain").remove();g.selectAll(".tick line").attr("class","gridl")});
+  rows.forEach((r,i)=>{const g=svg.append("g").attr("transform",`translate(0,${i*rh+rh/2})`);
+    g.append("line").attr("x1",x(r.w)).attr("x2",x(r.p)).attr("stroke","#c9ccd2").attr("stroke-width",3);
+    g.append("circle").attr("cx",x(r.w)).attr("r",6).attr("fill","var(--s1)").attr("stroke","#fff").attr("stroke-width",2);
+    g.append("circle").attr("cx",x(r.p)).attr("r",6).attr("fill","var(--s2)").attr("stroke","#fff").attr("stroke-width",2);
+    g.append("text").attr("x",L-8).attr("y",4).attr("text-anchor","end").text(r.k==="CZ"?"Česko":r.n).style("font-weight",r.k==="CZ"?700:400).style("fill",r.k==="CZ"?"var(--ink)":null);
+    g.append("text").attr("x",x(r.p)+9).attr("y",4).text("+"+fmt0(r.p)+" %").style("fill","var(--ink)").style("font-size","11px");
+    g.append("rect").attr("y",-rh/2).attr("width",W).attr("height",rh).attr("fill","transparent").on("mousemove",ev=>showTT(`<div class="h">${CSU.kraje[r.k].n}</div><div class="r"><span><i style="background:var(--s2)"></i>Ceny bytů 2019→2025</span><b>+${fmt(r.p)} %</b></div><div class="r"><span><i style="background:var(--s1)"></i>Mzdy 2019→2025</span><b>+${fmt(r.w)} %</b></div>`,ev)).on("mouseleave",hideTT);
+  });
+}
+let okT="B",okS="top";
+function drawOkresy(){
+  const krn=Object.fromEntries(KR.map(k=>[k.slice(2),CSU.kraje[k].n]));
+  let rows=CSU.okresy.map(o=>({k:o[0],n:o[0],v:okT==="B"?o[3]:o[4],extra:`<div class="muted">${krn[o[1]]}${okT==="B"?` · 2019: ${fmt0(o[2])} Kč/m² (+${fmt0((o[3]/o[2]-1)*100)} %)`:""}</div>`})).sort((a,b)=>b.v-a.v);
+  if(okS==="top")rows=rows.slice(0,20);else if(okS==="bot")rows=rows.slice(-20);
+  hbars(document.getElementById("okresBars"),rows,{d:0,unit:" Kč/m²",L:130,rh:18,hi:null,color:()=>"#7fa7d6"});
+}
+seg("okrType",v=>{okT=v;drawOkresy()});seg("okrShow",v=>{okS=v;drawOkresy()});
+function drawBuild(){
+  const el=document.getElementById("buildChart");el.innerHTML="";const V=CSU.vystavba_od2000;
+  const Y=d3.range(2000,2026);const W=width(el),H=280,m={t:10,r:16,b:26,l:50};
+  const x=d3.scaleBand().domain(Y).range([m.l,W-m.r]).padding(.2);
+  const y=d3.scaleLinear().domain([0,d3.max(V.zahajene.concat(V.dokoncene))]).nice().range([H-m.b,m.t]);
+  const svg=d3.select(el).append("svg").attr("width",W).attr("height",H);
+  svg.append("g").attr("class","axis").attr("transform",`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W-m.l-m.r)).tickFormat(v=>fmt0(v))).call(g=>{g.select(".domain").remove();g.selectAll(".tick line").attr("class","gridl")});
+  svg.append("g").attr("class","axis").attr("transform",`translate(0,${H-m.b})`).call(d3.axisBottom(x).tickValues(Y.filter(v=>v%5===0)).tickSizeOuter(0));
+  svg.selectAll("path.bar").data(Y).join("path").attr("class","bar").attr("fill","var(--s1)").attr("d",(yy,i)=>{const yv=y(V.dokoncene[i]),bw=x.bandwidth();return `M${x(yy)},${H-m.b}V${yv+3}q0,-3 3,-3h${bw-6}q3,0 3,3V${H-m.b}Z`});
+  svg.append("path").attr("d",d3.line().x((v,i)=>x(Y[i])+x.bandwidth()/2).y(v=>y(v))(V.zahajene)).attr("fill","none").attr("stroke","var(--s2)").attr("stroke-width",2);
+  svg.selectAll("circle").data(V.zahajene).join("circle").attr("cx",(v,i)=>x(Y[i])+x.bandwidth()/2).attr("cy",v=>y(v)).attr("r",3).attr("fill","var(--s2)");
+  svg.selectAll("rect.hit").data(Y).join("rect").attr("class","hit").attr("x",yy=>x(yy)-x.step()*x.paddingInner()/2).attr("width",x.step()).attr("y",m.t).attr("height",H-m.t-m.b).attr("fill","transparent")
+   .on("mousemove",(ev,yy)=>{const i=yy-2000;showTT(`<div class="h">${yy}</div><div class="r"><span><i style="background:var(--s1)"></i>Dokončené byty</span><b>${fmt0(V.dokoncene[i])}</b></div><div class="r"><span>z toho v rodinných domech</span><b>${fmt0(V.dok_RD[i])}</b></div><div class="r"><span>z toho v bytových domech</span><b>${fmt0(V.dok_BD[i])}</b></div><div class="r"><span><i style="background:var(--s2)"></i>Zahájené byty</span><b>${fmt0(V.zahajene[i])}</b></div>`,ev)}).on("mouseleave",hideTT);
+}
+/* ---------- findings ---------- */
+const p15=chg("hpi","CZ","2015","2025"),wg=(CSU.mzdy.CZ[10]/CSU.mzdy.CZ[0]-1)*100;
+document.getElementById("findPrices").innerHTML=`Ceny bydlení v Česku se mezi lety 2015 a 2025 zvýšily o <b>${fmt0(p15)} %</b>, tedy více než dvojnásobně proti průměru EU (+${fmt0(chg("hpi","EU27_2020","2015","2025"))} %). I po očištění o inflaci jde o <b>+${fmt0(chg("hpi_real","CZ","2015","2025"))} %</b>. Poměr cena/příjem je o <b>${fmt0(val("pti_lt","CZ","2025")-100)} %</b> nad dlouhodobým průměrem, což je po Portugalsku nejvíc v EU.`;
+document.getElementById("findCosts").innerHTML=`Zatímco ceny bydlení vzrostly o ${fmt0(p15)} %, průměrná hrubá mzda jen o <b>${fmt0(wg)} %</b> a nájemné o ${fmt0(chg("rent","CZ","2015","2025"))} %. Nejvíc trpí nájemníci za tržní nájem: přetíženo náklady je jich <b>${fmt0(val("burden_RENT_MKT","CZ","2025"))} %</b> proti ${fmt(val("burden_RENT_MKT","EU27_2020","2025"))} % v EU. Vlastníci bez hypotéky (54 % Čechů) jsou naopak chráněni.`;
+const yr=KR.map(k=>[k,years(k,"B",6,70)]).sort((a,b)=>b[1]-a[1]);
+document.getElementById("findCZ").innerHTML=`Byt o 70 m² stál v roce 2025 v průměru <b>${fmt(years("CZ","B",6,70))} ročních hrubých mezd</b> (2019: ${fmt(years("CZ","B",0,70))}). Nejhůř je na tom <b>${CSU.kraje[yr[0][0]].n}</b> (${fmt(yr[0][1])} roku), nejdostupnější je <b>${CSU.kraje[yr[yr.length-1][0]].n}</b> (${fmt(yr[yr.length-1][1])} roku). Ceny bytů od roku 2019 vzrostly o ${fmt0((cz.B[6]/cz.B[0]-1)*100)} %, mzdy o ${fmt0((mz.CZ[10]/mz.CZ[4]-1)*100)} %.`;
+/* ---------- table ---------- */
+const COLS=[["Země",g=>NAMES[g],null],["Růst cen 2015–25 (%)",g=>chg("hpi",g,"2015","2025"),0],["Reálný růst cen (%)",g=>chg("hpi_real",g,"2015","2025"),0],["Cena/příjem vs. průměr",g=>val("pti_lt",g,"2025"),1],["Změna cena/příjem 2015–25 (%)",g=>chg("pti_i",g,"2015","2025"),1],["Podíl nákladů v příjmu (%)",g=>val("share",g,"2025"),1],["Přetížení náklady (%)",g=>val("burden",g,"2025"),1],["Přetížení nájemníků (%)",g=>val("burden_RENT_MKT",g,"2025"),1],["Vlastníci (%)",own,1],["Přeplněnost (%)",g=>val("crowd",g,"2025"),1],["25–34 s rodiči (%)",g=>val("parents",g,"2025"),1],["Medián příjmu (PPS)",g=>val("inc_pps",g,"2025"),0],["Nájem 2 ložnice, metropole (€)",g=>MAN.rent_capital_flat2_2026[g]?MAN.rent_capital_flat2_2026[g][1]:null,0],["Růst nájemného 2015–25 (%)",g=>chg("rent",g,"2015","2025"),0]];
+let sortC=3,sortAsc=false;
+function drawTable(){
+  const geos=EU27.concat(["EU27_2020"]);
+  const rows=geos.map(g=>({g,c:COLS.map(c=>c[1](g))}));
+  rows.sort((a,b)=>{if(a.g==="EU27_2020")return 1;if(b.g==="EU27_2020")return -1;const x=a.c[sortC],y=b.c[sortC];if(sortC===0)return sortAsc?x.localeCompare(y,"cs"):y.localeCompare(x,"cs");if(x==null)return 1;if(y==null)return -1;return sortAsc?x-y:y-x});
+  const t=document.getElementById("tbl");
+  t.innerHTML=`<thead><tr>${COLS.map((c,i)=>`<th data-i="${i}" class="${i===sortC?"sorted"+(sortAsc?" asc":""):""}">${c[0]}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr class="${r.g==="CZ"?"cz":r.g==="EU27_2020"?"eu":""}">${r.c.map((v,i)=>`<td>${i===0?v:fmt(v,COLS[i][2])}</td>`).join("")}</tr>`).join("")}</tbody>`;
+  t.querySelectorAll("th").forEach(th=>th.onclick=()=>{const i=+th.dataset.i;if(sortC===i)sortAsc=!sortAsc;else{sortC=i;sortAsc=i===0}drawTable()});
+}
+document.getElementById("dlCsv").onclick=()=>{
+  const geos=EU27.concat(["EU27_2020"]);const esc=s=>`"${String(s).replace(/"/g,'""')}"`;
+  const csv=[COLS.map(c=>esc(c[0])).join(";")].concat(geos.map(g=>COLS.map((c,i)=>{const v=c[1](g);return i===0?esc(v):v==null?"":String(Math.round(v*10)/10).replace(".",",")}).join(";"))).join("\n");
+  const msg=document.getElementById("csvMsg");navigator.clipboard.writeText(csv).then(()=>msg.textContent="Zkopírováno do schránky (oddělovač ;), vložte do Excelu.").catch(()=>msg.textContent="Kopírování se nepodařilo.");
+};
+/* ---------- nav highlight ---------- */
+const links=[...document.querySelectorAll("nav.toc a")];
+const obs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+e.target.id))}),{rootMargin:"-40% 0px -55% 0px"});
+document.querySelectorAll("section").forEach(s=>obs.observe(s));
+
+function drawAll(){drawEuMap();drawHpi();drawPti();drawPtiChg();drawScatter();drawScissors();drawBurdenTenure();drawShare();drawRent();drawTenure();drawParents();drawCrowd();drawCzMap();drawCalc();drawDumbbell();drawOkresy();drawBuild();drawTable()}
+drawAll();
+let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(drawAll,150)});
+})();
+</script>
+</body>
+</html>
