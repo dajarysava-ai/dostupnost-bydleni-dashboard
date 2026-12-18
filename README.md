@@ -2,7 +2,9 @@
 
 Interaktivní datový dashboard (D3.js), který porovnává dostupnost bydlení v Česku s ostatními zeměmi EU a mezi českými kraji.
 
-**Otevřít:** `index.html` (samostatný soubor, funguje offline; přes GitHub Pages i online).
+**Otevřít:** https://dajarysava-ai.github.io/dostupnost-bydleni-dashboard/
+
+**Přístup jen po přihlášení.** Přihlašování obstarává Supabase Auth (e-mail + heslo, registrace je vypnutá, účty zakládá správkyně v Supabase → Authentication → Users). Data a mapové hranice nejsou v tomto repozitáři: dashboard si je po přihlášení načte z tabulky `dashboard_data` v Supabase, kterou chrání Row Level Security (čtení jen pro přihlášené).
 
 ## Obsah
 1. Mapa Evropy se 14 ukazateli a žebříčkem zemí EU
@@ -20,6 +22,8 @@ Interaktivní datový dashboard (D3.js), který porovnává dostupnost bydlení 
 Data stažena 18. 12. 2026.
 
 ## Struktura
-- `index.html` – hotový dashboard (D3 a data vložené přímo v souboru)
-- `data/` – zpracovaná data (Eurostat `eu.json`, doplňky `manual.json`, ČSÚ `csu.json`)
-- `scripts/` – šablona `template.html` a skripty v Pythonu pro přípravu dat a sestavení
+- `index.html` – dashboard s přihlašovací obrazovkou (D3 vložené v souboru, data ze Supabase)
+- `supabase.js` – knihovna supabase-js 2.119.2 (UMD, připnutá verze)
+- `scripts/` – šablony `template.html` (původní verze s vloženými daty) a `template_auth.html` (verze s přihlášením), skripty v Pythonu pro přípravu dat a sestavení (`build_auth.py`)
+
+V kódu je jen veřejný *publishable* klíč Supabase, který je bezpečné mít v prohlížeči; přístup k datům řídí RLS politika `to authenticated`.
